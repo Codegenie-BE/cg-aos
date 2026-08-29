@@ -17,5 +17,3 @@ All notable changes to `cg-aos` are documented here.
 - TypeScript API coverage for default and named imports.
 - Node 18 and Node 22 CI gates for tests, type checking, builds, production dependency audits and package-content verification.
 - CI-gated GitHub releases, with optional npm publication when repository credentials are configured.
-
-[0.1.2]: https://github.com/Codegenie-BE/cg-aos/compare/v0.1.1...v0.1.2
