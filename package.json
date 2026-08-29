@@ -1,19 +1,23 @@
 {
   "name": "cg-aos",
-  "version": "0.1.1",
-  "description": "Modern, zero-dep animate-on-scroll (AOS reimagined for 2025+).",
+  "version": "0.1.2",
+  "description": "Modern, zero-dependency animate-on-scroll library.",
   "type": "module",
   "sideEffects": [
     "cg-aos.css"
   ],
-"scripts": {
-  "build": "tsup",
-  "dev": "tsup --watch"
-},
+  "scripts": {
+    "build": "tsup",
+    "check": "npm run test && npm run typecheck && npm run build",
+    "dev": "tsup --watch",
+    "test": "node --test tests/*.test.js",
+    "typecheck": "tsc --noEmit --module NodeNext --moduleResolution NodeNext --target ES2022 --strict tests/types/default-export.ts"
+  },
   "exports": {
     ".": {
+      "types": "./index.d.ts",
       "import": "./index.js",
-      "types": "./index.d.ts"
+      "default": "./index.js"
     }
   },
   "main": "index.js",

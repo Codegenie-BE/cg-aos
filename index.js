@@ -29,9 +29,8 @@ const fin = {
 const num  = (v,d=0)=> (v!=null && v!=='' && !Number.isNaN(+v) ? +v : d);
 const bool = (v,d=false)=> (v==null ? d : v==='true' || v==='');
 
-function prep(el, onceDefault){
-  if (el.__cgObserved__) return;
-  el.__cgObserved__ = true;
+function prep(el, onceDefault, states){
+  if (states.has(el)) return;
 
   const type = el.dataset.cg || 'fade';
   const duration = num(el.dataset.cgDuration,500);
@@ -39,8 +38,7 @@ function prep(el, onceDefault){
   const easing = el.dataset.cgEasing || 'cubic-bezier(.2,.7,.2,1)';
   const once = bool(el.dataset.cgOnce, onceDefault);
 
-  el.__cgOnce__ = once;
-  el.__cgRepeat__ = !once;
+  states.set(el, { once, repeat: !once });
 
   setStyle(el, {
     willChange:'opacity, transform',
@@ -88,10 +86,13 @@ export const cgAOS = {
       return { destroy(){}, observe(){}, unobserve(){} };
     }
 
+    const states = new WeakMap();
+
 const io = new IntersectionObserver((entries)=>{
   for (const e of entries) {
-    const el = e.target; 
+    const el = e.target;
     const t  = el.dataset.cg || 'fade';
+    const state = states.get(el);
     const hasStagger = !!num(el.dataset.cgStagger, 0);
 
 if (e.isIntersecting) {
@@ -112,8 +113,8 @@ if (e.isIntersecting) {
   }
   el.classList.add('cg-in');
   el.dispatchEvent(new CustomEvent('cg:enter', { bubbles: true }));
-  if (el.__cgOnce__) io.unobserve(el);
-} else if (el.__cgRepeat__) {
+  if (state?.once) io.unobserve(el);
+} else if (state?.repeat) {
       if (hasStagger) {
         el.querySelectorAll(':scope > *').forEach(c => {
           setStyle(c, initial[t] ?? { opacity:'0', transform:'none' });
@@ -128,15 +129,15 @@ if (e.isIntersecting) {
 }, { root: opts.root ?? null, rootMargin: opts.rootMargin ?? '0px 0px -10% 0px', threshold: opts.threshold ?? 0.1 });
 
 
-    document.querySelectorAll(sel).forEach(el=>{ prep(el, opts.once ?? true); io.observe(el); });
+    document.querySelectorAll(sel).forEach(el=>{ prep(el, opts.once ?? true, states); io.observe(el); });
 
     let mo = null;
     if (opts.autoObserve !== false) {
       mo = new MutationObserver(muts=>{
         muts.forEach(m=>m.addedNodes.forEach(n=>{
           if (!(n instanceof HTMLElement)) return;
-          if (n.matches?.(sel)) { prep(n, opts.once ?? true); io.observe(n); }
-          n.querySelectorAll?.(sel)?.forEach(el=>{ prep(el, opts.once ?? true); io.observe(el); });
+          if (n.matches?.(sel)) { prep(n, opts.once ?? true, states); io.observe(n); }
+          n.querySelectorAll?.(sel)?.forEach(el=>{ prep(el, opts.once ?? true, states); io.observe(el); });
         }));
       });
       mo.observe(document.documentElement, { childList:true, subtree:true });
@@ -144,7 +145,7 @@ if (e.isIntersecting) {
 
     return {
       destroy(){ io.disconnect(); mo?.disconnect(); },
-      observe(el){ prep(el, opts.once ?? true); io.observe(el); },
+      observe(el){ prep(el, opts.once ?? true, states); io.observe(el); },
       unobserve(el){ io.unobserve(el); }
     };
   }
